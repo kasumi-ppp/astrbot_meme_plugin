@@ -1,5 +1,5 @@
-name: astrbot_meme_plugin
-desc: 基于 archive 目录的表情包发送插件，支持 LLM 自动使用表情包增强对话效果
+name: astrbot_plugin_meme
+desc: 基于本地目录的表情包发送插件，支持 LLM 自动使用表情包增强对话效果。
 version: v1.0.0
-author: kasumi-ppp
-repo: https://github.com/kasumi-ppp/MemeSender-Plugin
+author: 总觉得缺什么
+repo: https://github.com/kasumi-ppp/astrbot_meme_plugin
