@@ -14,14 +14,21 @@ class ConfigManager:
         self.memes_dir: str = None
         self.memes_data_file: str = None
         
-    def setup_default_config(self) -> None:
-        """设置默认配置"""
-        try:
-            # 初始化路径
+    def _ensure_paths(self) -> None:
+        """确保路径已初始化"""
+        if self.data_dir is None:
             self.data_dir = str(StarTools.get_data_dir())  # 使用框架推荐的方法获取数据目录
             # 直接使用archive目录作为表情包目录（静态资源）
             self.memes_dir = os.path.join(self.plugin_dir, "archive")
             self.memes_data_file = os.path.join(self.data_dir, "memes_data.json")
+            # 创建数据目录
+            os.makedirs(self.data_dir, exist_ok=True)
+    
+    def setup_default_config(self) -> None:
+        """设置默认配置"""
+        try:
+            # 初始化路径
+            self._ensure_paths()
             
             # 创建数据目录
             os.makedirs(self.data_dir, exist_ok=True)
@@ -51,12 +58,8 @@ class ConfigManager:
         memes_data: Dict[str, str] = {}
         try:
             # 确保路径已初始化
-            if self.data_dir is None:
-                self.data_dir = str(StarTools.get_data_dir())  # 使用框架推荐的方法获取数据目录
-                # 直接使用archive目录作为表情包目录（静态资源）
-                self.memes_dir = os.path.join(self.plugin_dir, "archive")
-                self.memes_data_file = os.path.join(self.data_dir, "memes_data.json")
-                
+            self._ensure_paths()
+            
             if os.path.exists(self.memes_data_file):
                 with open(self.memes_data_file, "r", encoding="utf-8") as f:
                     memes_data = json.load(f)

@@ -1,5 +1,6 @@
 import os
 import re
+import traceback
 from typing import List, Union
 from astrbot.api.star import Context, Star, register
 from astrbot.api.event import filter
@@ -72,7 +73,6 @@ class MemeSenderPlugin(Star):
             logger.info("表情包发送插件初始化成功！")
         except Exception as e:
             logger.error(f"表情包发送插件初始化失败: {e}")
-            import traceback
             logger.error(traceback.format_exc())
 
     async def terminate(self):
@@ -172,7 +172,7 @@ class MemeSenderPlugin(Star):
             
             # 清理标签
             resp = event.get_extra("resp")
-            if hasattr(resp, "completion_text") and self.clean_meme_tags:
+            if resp and hasattr(resp, "completion_text") and self.clean_meme_tags:
                 logger.info(f"清理标签前的文本: {resp.completion_text}")
                 resp.completion_text = self._remove_meme_tags(resp.completion_text)
                 logger.info(f"清理标签后的文本: {resp.completion_text}")
@@ -202,7 +202,6 @@ class MemeSenderPlugin(Star):
             logger.info("消息结果处理完成！")
         except Exception as e:
             logger.error(f"处理消息结果失败: {e}")
-            import traceback
             logger.error(traceback.format_exc())
     
     async def _process_text_with_meme(self, text: str) -> List[Union[Plain, Image]]:
