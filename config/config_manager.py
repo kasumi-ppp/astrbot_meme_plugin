@@ -1,34 +1,26 @@
 import os
 import json
-from typing import Dict
-from astrbot.api.star import StarTools
+from astrbot.core.star.star_tools import StarTools
 from astrbot.api import logger
 
 
 class ConfigManager:
     """配置管理器"""
     
-    def __init__(self, plugin_dir: str):
-        self.plugin_dir: str = plugin_dir
-        self.data_dir: str = None
-        self.memes_dir: str = None
-        self.memes_data_file: str = None
+    def __init__(self, plugin_dir):
+        self.plugin_dir = plugin_dir
+        self.data_dir = None
+        self.memes_dir = None
+        self.memes_data_file = None
         
-    def _ensure_paths(self) -> None:
-        """确保路径已初始化"""
-        if self.data_dir is None:
-            self.data_dir = str(StarTools.get_data_dir())  # 使用框架推荐的方法获取数据目录
-            # 直接使用archive目录作为表情包目录（静态资源）
-            self.memes_dir = os.path.join(self.plugin_dir, "archive")
-            self.memes_data_file = os.path.join(self.data_dir, "memes_data.json")
-            # 创建数据目录
-            os.makedirs(self.data_dir, exist_ok=True)
-    
-    def setup_default_config(self) -> None:
+    def setup_default_config(self):
         """设置默认配置"""
         try:
             # 初始化路径
-            self._ensure_paths()
+            self.data_dir = os.path.normpath(os.path.join(self.plugin_dir, "data"))
+            # 直接使用archive目录作为表情包目录
+            self.memes_dir = os.path.join(self.plugin_dir, "archive")
+            self.memes_data_file = os.path.join(self.data_dir, "memes_data.json")
             
             # 创建数据目录
             os.makedirs(self.data_dir, exist_ok=True)
@@ -36,7 +28,7 @@ class ConfigManager:
             # 创建配置文件
             if not os.path.exists(self.memes_data_file):
                 # 从archive目录获取表情包分类
-                memes_data: Dict[str, str] = {}
+                memes_data = {}
                 archive_dir = os.path.join(self.plugin_dir, "archive")
                 if os.path.exists(archive_dir):
                     for category in os.listdir(archive_dir):
@@ -53,13 +45,17 @@ class ConfigManager:
         except Exception as e:
             logger.error(f"设置默认配置失败: {e}")
     
-    def load_memes_data(self) -> Dict[str, str]:
+    def load_memes_data(self):
         """加载表情包数据"""
-        memes_data: Dict[str, str] = {}
+        memes_data = {}
         try:
             # 确保路径已初始化
-            self._ensure_paths()
-            
+            if self.data_dir is None:
+                self.data_dir = os.path.normpath(os.path.join(self.plugin_dir, "data"))
+                # 直接使用archive目录作为表情包目录
+                self.memes_dir = os.path.join(self.plugin_dir, "archive")
+                self.memes_data_file = os.path.join(self.data_dir, "memes_data.json")
+                
             if os.path.exists(self.memes_data_file):
                 with open(self.memes_data_file, "r", encoding="utf-8") as f:
                     memes_data = json.load(f)

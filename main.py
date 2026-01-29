@@ -1,7 +1,6 @@
 import os
+import threading
 import re
-import traceback
-from typing import List, Union
 from astrbot.api.star import Context, Star, register
 from astrbot.api.event import filter
 from astrbot.core.message.components import Image, Plain
@@ -20,11 +19,6 @@ from .memes.meme_manager import MemeManager
 )
 class MemeSenderPlugin(Star):
     """表情包发送插件"""
-    
-    # 预编译正则表达式模式
-    _MEME_TAG_PATTERN = re.compile(r"(<meme.*?/>|<sticker.*?/>)", re.DOTALL)
-    _MEME_NAME_PATTERN = re.compile(r'name="(.*?)"')
-    _MEME_REMOVE_PATTERN = re.compile(r"<(meme|sticker)\s*[^>]*\/>")
     
     def __init__(self, context: Context, config=None):
         super().__init__(context)
@@ -73,6 +67,7 @@ class MemeSenderPlugin(Star):
             logger.info("表情包发送插件初始化成功！")
         except Exception as e:
             logger.error(f"表情包发送插件初始化失败: {e}")
+            import traceback
             logger.error(traceback.format_exc())
 
     async def terminate(self):
@@ -119,12 +114,8 @@ class MemeSenderPlugin(Star):
             meme_instruction = ""
             
             if os.path.exists(prompt_file):
-                try:
-                    with open(prompt_file, "r", encoding="utf-8") as f:
-                        meme_instruction = f.read()
-                except (IOError, UnicodeDecodeError) as e:
-                    logger.error(f"读取 meme_prompt.txt 失败: {e}")
-                    # 使用默认逻辑生成提示词
+                with open(prompt_file, "r", encoding="utf-8") as f:
+                    meme_instruction = f.read()
             else:
                 # 生成表情包列表作为备用
                 memes_data = {}
@@ -172,7 +163,7 @@ class MemeSenderPlugin(Star):
             
             # 清理标签
             resp = event.get_extra("resp")
-            if resp and hasattr(resp, "completion_text") and self.clean_meme_tags:
+            if hasattr(resp, "completion_text") and self.clean_meme_tags:
                 logger.info(f"清理标签前的文本: {resp.completion_text}")
                 resp.completion_text = self._remove_meme_tags(resp.completion_text)
                 logger.info(f"清理标签后的文本: {resp.completion_text}")
@@ -202,12 +193,13 @@ class MemeSenderPlugin(Star):
             logger.info("消息结果处理完成！")
         except Exception as e:
             logger.error(f"处理消息结果失败: {e}")
+            import traceback
             logger.error(traceback.format_exc())
     
-    async def _process_text_with_meme(self, text: str) -> List[Union[Plain, Image]]:
+    async def _process_text_with_meme(self, text: str):
         """处理包含表情包标签的文本"""
         import random
-        components: List[Union[Plain, Image]] = []
+        components = []
         meme_count = 0
         # 直接使用 self.max_memes_per_message，确保使用最新的配置值
         max_memes = self.max_memes_per_message
@@ -217,7 +209,8 @@ class MemeSenderPlugin(Star):
         try:
             logger.info(f"开始处理文本，最大表情包数量限制: {max_memes}，发送频率: {self.meme_frequency}% ({frequency})")
             # 分割文本和标签
-            parts = self._MEME_TAG_PATTERN.split(text)
+            pattern = r"(<meme.*?/>|<sticker.*?/>)"
+            parts = re.split(pattern, text, flags=re.DOTALL)
             logger.info(f"分割后的文本部分数量: {len(parts)}")
 
             for part in parts:
@@ -226,7 +219,7 @@ class MemeSenderPlugin(Star):
                     continue
 
                 # 处理表情包标签
-                if self._MEME_TAG_PATTERN.match(part):
+                if re.match(r"<(meme|sticker).*?/>", part):
                     # 检查是否达到最大表情包数量
                     if meme_count >= max_memes:
                         logger.info(f"已达到最大表情包数量限制 ({max_memes})，跳过当前标签: {part}")
@@ -240,7 +233,8 @@ class MemeSenderPlugin(Star):
                         
                     category = None
                     # 提取分类名称
-                    name_match = self._MEME_NAME_PATTERN.search(part)
+                    name_pattern = r'name="(.*?)"'
+                    name_match = re.search(name_pattern, part)
                     if name_match:
                         category = name_match.group(1)
 
@@ -272,4 +266,5 @@ class MemeSenderPlugin(Star):
     
     def _remove_meme_tags(self, text: str) -> str:
         """移除文本中的表情包标签"""
-        return self._MEME_REMOVE_PATTERN.sub("", text).strip()
+        pattern = r"<(meme|sticker)\s*[^>]*\/>"
+        return re.sub(pattern, "", text).strip()
